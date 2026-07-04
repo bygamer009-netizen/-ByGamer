@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByGamer - Android Addons Permanentes</title>
+    
+    <!-- Librerías Oficiales de Firebase (Versión compatible y estable) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    
+    <style>
+        :root {
+            --bg-color: #0b0b0f;
+            --card-bg: #12121a;
+            --neon-purple: #bc34fa;
+            --neon-purple-glow: rgba(188, 52, 250, 0.6);
+            --text-color: #ffffff;
+            --text-muted: #a0a0b0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #fff;
+            text-shadow: 0 0 10px var(--neon-purple), 0 0 20px var(--neon-purple);
+            margin-bottom: 10px;
+        }
+
+        .gama-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #232330, #151520);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 1px solid var(--neon-purple);
+            box-shadow: 0 0 10px var(--neon-purple-glow);
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .addons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 50px;
+        }
+
+        .addon-card {
+            background-color: var(--card-bg);
+            border: 2px solid var(--neon-purple);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 0 15px var(--neon-purple-glow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .addon-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 25px var(--neon-purple);
+        }
+
+        .addon-img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-bottom: 2px solid var(--neon-purple);
+            background-color: #1f1f2e;
+        }
+
+        .addon-info {
+            padding: 20px;
+        }
+
+        .addon-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #fff;
+        }
+
+        .btn-download {
+            display: block;
+            width: 100%;
+            text-align: center;
+            background: transparent;
+            color: #fff;
+            border: 2px solid var(--neon-purple);
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+            text-decoration: none;
+            box-shadow: 0 0 10px var(--neon-purple-glow);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-download:hover {
+            background-color: var(--neon-purple);
+            box-shadow: 0 0 20px var(--neon-purple);
+        }
+
+        /* Panel de Administración */
+        .admin-panel {
+            background-color: var(--card-bg);
+            border: 2px dashed var(--neon-purple);
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 600px;
+            margin: 40px auto;
+            box-shadow: 0 0 15px rgba(188, 52, 250, 0.2);
+        }
+
+        .admin-panel h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            color: #fff;
+            text-shadow: 0 0 5px var(--neon-purple);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            width: 100%;
+            background-color: #1a1a26;
+            border: 1px solid var(--neon-purple);
+            padding: 12px;
+            color: #fff;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .btn-admin {
+            width: 100%;
+            background-color: var(--neon-purple);
+            color: #fff;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 15px var(--neon-purple-glow);
+        }
+
+        #adminFormContainer {
+            display: none;
+        }
+
+        .no-addons {
+            text-align: center;
+            color: var(--text-muted);
+            grid-column: 1 / -1;
+            padding: 40px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>ByGamer</h1>
+        <div class="gama-badge" id="gamaBadge">Detectando especificaciones de Android...</div>
+    </header>
+
+    <div class="container">
+        <!-- Rejilla de Addons -->
+        <div class="addons-grid" id="addonsGrid">
+            <div class="no-addons" id="noAddonsMessage">Cargando addons desde Firebase...</div>
+        </div>
+
+        <!-- Panel de Administración -->
+        <div class="admin-panel">
+            <!-- Bloqueo por Contraseña -->
+            <div id="adminAuth">
+                <h2>Panel de Administración (Subir Addons)</h2>
+                <div class="form-group">
+                    <input type="password" id="adminPassword" class="form-control" placeholder="Introduce tu contraseña segura">
+                </div>
+                <button class="btn-admin" onclick="checkPassword()">Acceder al Panel</button>
+            </div>
+
+            <!-- Formulario de carga (Arreglado) -->
+            <div id="adminFormContainer">
+                <h2>Subir Nuevo Addon (Firebase Permanente)</h2>
+                <form id="addonForm" onsubmit="saveAddon(event)">
+                    <div class="form-group">
+                        <label for="addonName">Nombre del Addon</label>
+                        <input type="text" id="addonName" class="form-control" required placeholder="Ej: Super Espadas Mod">
+                    </div>
+                    <div class="form-group">
+                        <label for="addonImage">Imagen desde tu Galería (Android)</label>
+                        <input type="file" id="addonImage" class="form-control" accept="image/*" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="addonLink">Enlace de Descarga (Mediafire, Mega, etc.)</label>
+                        <input type="url" id="addonLink" class="form-control" required placeholder="https://mediafire.com/...">
+                    </div>
+                    <button type="submit" class="btn-admin">Publicar en Firebase</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURACIÓN DE TU COPIA DE FIREBASE
+        // Reemplaza los datos de abajo con tus credenciales de Firebase.
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "TU_API_KEY_AQUI",
+            authDomain: "TU_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://TU_PROJECT_ID-default-rtdb.firebaseio.com",
+            projectId: "TU_PROJECT_ID",
+            storageBucket: "TU_PROJECT_ID.appspot.com",
+            messagingSenderId: "TU_SENDER_ID",
+            appId: "TU_APP_ID"
+        };
+
+        // Inicializar Firebase solo si se han cambiado los textos de ejemplo
+        let database = null;
+        if (firebaseConfig.apiKey !== "TU_API_KEY_AQUI") {
+            firebase.initializeApp(firebaseConfig);
+            database = firebase.database();
+        }
+
+        // ==========================================
+        // 2. DETECCIÓN DE GAMA ANDROID
+        // ==========================================
+        function detectarGama() {
+            const cores = navigator.hardwareConcurrency || 4;
+            const memory = navigator.deviceMemory || 4; 
+            let gama = "MEDIA";
+            if (memory <= 3 || cores <= 4) gama = "BAJA";
+            else if (memory >= 8 && cores >= 8) gama = "ALTA";
+            
+            document.getElementById('gamaBadge').innerText = `Tu dispositivo Android es de GAMA ${gama} (${cores} Núcleos / ~${memory}GB RAM)`;
+        }
+
+        // ==========================================
+        // 3. CONTRASEÑA CORREGIDA
+        // ==========================================
+        const CONTRASEÑA_SEGURA = "ByGamerAndroid123"; 
+
+        function checkPassword() {
+            const passInput = document.getElementById('adminPassword').value;
+            if (passInput === CONTRASEÑA_SEGURA) {
+                // Ahora cambia de menú directamente sin trabarse
+                document.getElementById('adminAuth').style.display = 'none';
+                document.getElementById('adminFormContainer').style.display = 'block';
+            } else {
+                alert('Contraseña incorrecta. Solo el dueño de ByGamer puede acceder.');
+            }
+        }
+
+        // ==========================================
+        // 4. GUARDAR ADDON EN FIREBASE
+        // ==========================================
+        function saveAddon(event) {
+            event.preventDefault();
+            
+            if (!database) {
+                alert("Menú desbloqueado, pero necesitas conectar Firebase en las líneas 153-161 para guardar el archivo en la nube.");
+                return;
+            }
+            
+            const name = document.getElementById('addonName').value;
+            const link = document.getElementById('addonLink').value;
+            const imageFile = document.getElementById('addonImage').files[0];
+
+            if (!imageFile) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Image = e.target.result;
+
+                // Guardar en la base de datos en tiempo real
+                database.ref('addons/').push({
+                    name: name,
+                    link: link,
+                    image: base64Image,
+                    timestamp: Date.now()
+                }, function(error) {
+                    if (error) {
+                        alert("Error al subir a Firebase: " + error.message);
+                    } else {
+                        document.getElementById('addonForm').reset();
+                        alert('¡Addon guardado permanentemente en Firebase!');
+                    }
+                });
+            };
+            reader.readAsDataURL(imageFile);
+        }
+
+        // ==========================================
+        // 5. ESCUCHAR Y MOSTRAR ADDONS EN TIEMPO REAL
+        // ==========================================
+        function loadAddons() {
+            const grid = document.getElementById('addonsGrid');
+
+            if (!database) {
+                grid.innerHTML = '<div class="no-addons">Conecta Firebase en el código para activar el almacenamiento en la nube.</div>';
+                return;
+            }
+
+            // Firebase lee los datos automáticamente en vivo
+            database.ref('addons/').orderByChild('timestamp').on('value', (snapshot) => {
+                grid.innerHTML = '';
+                const data = snapshot.val();
+                
+                if (!data) {
+                    grid.innerHTML = '<div class="no-addons">No hay addons en Firebase todavía.</div>';
+                    return;
+                }
+
+                // Convertir objeto a lista y ordenarlos al revés (el más nuevo primero)
+                const list = [];
+                Object.keys(data).forEach(key => {
+                    list.push(data[key]);
+                });
+                list.reverse();
+
+                list.forEach(addon => {
+                    const card = document.createElement('div');
+                    card.className = 'addon-card';
+                    card.innerHTML = `
+                        <img src="${addon.image}" class="addon-img">
+                        <div class="addon-info">
+                            <div class="addon-title">${addon.name}</div>
+                            <a href="${addon.link}" target="_blank" class="btn-download">Descargar Addon</a>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+            });
+        }
+
+        window.onload = function() {
+            detectarGama();
+            loadAddons();
+        };
+    </script>
+</body>
+      </html>
+  
